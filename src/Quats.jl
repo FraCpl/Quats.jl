@@ -35,7 +35,7 @@ export q_zero, q_random, toVector,
     q_multiply, q_multiply!, q_multiplyT1!, q_multiplyT2!, q_multiplyT12!, q_multiplyn, q_multiplyn!,
     q_toDcm, q_toDcm!,
     q_fromDcm, q_fromDcm!,
-    q_transformVector, q_transformVector!, q_transformVectorT, q_transformVectorT!
+    q_transformVector, q_transformVector!, q_transformVectorT, q_transformVectorT!,
     q_transpose, q_transpose!,
     q_derivative, q_derivative!,
     q_rotx, q_rotx!, q_roty, q_roty!, q_rotz, q_rotz!,
