@@ -1,9 +1,18 @@
 # CORE COMPONENTS ======================================================================== #
-@inline zeros3() = (0.0, 0.0, 0.0)
-@inline randn3() = (randn(), randn(), randn())
-@inline randn3(rng) = (randn(rng), randn(rng), randn(rng))
-@inline rand3() = (rand(), rand(), rand())
-@inline rand3(rng) = (rand(rng), rand(rng), rand(rng))
+@inline zeros3() = 0.0, 0.0, 0.0
+@inline zeros3(::Type{Quats.Vec3}) = zeros3()
+@inline zeros3(::Type{Quats.SVec3}) = SVector(zeros3())
+@inline zeros3(::Type{Vector}) = collect(zeros3())
+
+@inline randn3() = randn(), randn(), randn()
+@inline randn3(::Type{Quats.Vec3}) = randn3()
+@inline randn3(::Type{Quats.SVec3}) = SVector(randn3())
+@inline randn3(::Type{Vector}) = collect(randn3())
+
+@inline randn3(rng) = randn(rng), randn(rng), randn(rng)
+@inline randn3(::Type{Quats.Vec3}, rng) = randn3(rng)
+@inline randn3(::Type{Quats.SVec3}, rng) = SVector(randn3(rng))
+@inline randn3(::Type{Vector}, rng) = collect(randn3(rng))
 
 # Basic math on vectors
 @inline sum3(a, b) = a[1]+b[1], a[2]+b[2], a[3]+b[3]
@@ -58,8 +67,8 @@ end
 
 # API ==================================================================================== #
 # Constructor
-@inline Quats.Vec3(v) = v[1], v[2], v[3]
-@inline Quats.SVec3(v) = SVector(v[1], v[2], v[3])
+@inline Quats.Vec3(v::AbstractVector) = v[1], v[2], v[3]
+@inline Quats.SVec3(v::AbstractVector) = SVector(v[1], v[2], v[3])
 
 # Zeros
 @inline Base.zero(::Type{Quats.Vec3{T}}) where {T} = zero(T), zero(T), zero(T)
@@ -121,6 +130,17 @@ end
 # DISPLAY FUNCTIONS ---------------------------------------------------------------------- #
 function Base.show(io::IO, ::MIME"text/plain", v::Vec3{T}) where T
     println(io, "Quats.Vec3{$T}:")
+    for i in 1:3
+        print(io, " ")
+        x = v[i]
+        !signbit(x) && print(io, " ")
+        show(io, round(x, digits=16))
+        i < 3 && println(io)
+    end
+end
+
+function Base.show(io::IO, ::MIME"text/plain", v::SVec3{T}) where T
+    println(io, "Quats.SVec3{$T}:")
     for i in 1:3
         print(io, " ")
         x = v[i]

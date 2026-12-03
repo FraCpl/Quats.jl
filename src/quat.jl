@@ -1,21 +1,33 @@
-@inline Quats.Quat(q) = q[1], q[2], q[3], q[4]
-@inline Quats.SQuat(q) = SVector(q[1], q[2], q[3], q[4])
-@inline q_zero() = 1.0, 0.0, 0.0, 0.0
-@inline Base.:*(s::Number, a::Quat) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
-@inline Base.:*(a::Quat, s::Number) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
-@inline Base.:/(a::Quat, s::Number) = a[1]/s, a[2]/s, a[3]/s, a[4]/s              # Scalar division
-@inline Base.:*(a::Quat, b::Quat) = q_multiplyCore(a, b)                    # Quaternion multiplication
-@inline Base.:*(a::Quat, b::Vec3) = q_transformVector(a, b)                 # AbstractVector transformation
+@inline Quats.Quat(q::AbstractVector) = q[1], q[2], q[3], q[4]
+@inline Quats.SQuat(q::AbstractVector) = SQuat(q[1], q[2], q[3], q[4])
+# @inline Base.:*(s::Number, a::Quat) = s*a[1], s*a[2], s*a[3], s*a[4]            # Scalar multiplication
+# @inline Base.:*(a::Quat, s::Number) = s*a[1], s*a[2], s*a[3], s*a[4]            # Scalar multiplication
+# @inline Base.:/(a::Quat, s::Number) = a[1]/s, a[2]/s, a[3]/s, a[4]/s            # Scalar division
 @inline LinearAlgebra.norm(q::Quat) = hypot(q[1], q[2], q[3], q[4])
-@inline LinearAlgebra.normalize(q::Quat) = q / norm(q)
+@inline LinearAlgebra.normalize(q::Quat) = q ./ norm(q)
 
 @inline toVector(q::Quat) = [q[1], q[2], q[3], q[4]]
 @inline Base.copyto!(v::AbstractVector, q::Quat) = v .= q
 
-@inline randn4() = randn(), randn(), randn(), randn()
-@inline randn4(rng) = randn(rng), randn(rng), randn(rng), randn(rng)
-@inline rand4() = rand(), rand(), rand(), rand()
-@inline rand4(rng) = rand(rng), rand(rng), rand(rng), rand(rng)
+# q_zero()
+# q_zero(Vector)
+# q_zero(Quat)
+# q_zero(SQuat)
+@inline q_zero() = 1.0, 0.0, 0.0, 0.0
+@inline q_zero(::Type{Quats.Quat}) = q_zero()
+@inline q_zero(::Type{Quats.SQuat}) = SVector(q_zero())
+@inline q_zero(::Type{Vector}) = collect(q_zero())
+
+@inline q_random() = normalize((randn(), randn(), randn(), randn()))
+@inline q_random(::Type{Quats.Quat}) = q_random()
+@inline q_random(::Type{Quats.SQuat}) = SVector(q_random())
+@inline q_random(::Type{Vector}) = collect(q_random())
+
+@inline q_random(rng) = normalize((randn(rng), randn(rng), randn(rng), randn(rng)))
+@inline q_random(::Type{Quats.Quat}, rng) = q_random(rng)
+@inline q_random(::Type{Quats.SQuat}, rng) = SVector(q_random(rng))
+@inline q_random(::Type{Vector}, rng) = collect(q_random(rng))
+
 
 # QUATERNION MULTIPLICATION -------------------------------------------------------------- #
 # Core quaternion multiplication function, implementing p ⊗ q
@@ -38,8 +50,8 @@ q_{AC} = q_{AB} ⊗ q_{BC}
 ```
 """
 @inline q_multiply(q_AB, q_BC) = q_multiplyCore(q_AB, q_BC)
-@inline q_multiply(q_AB::AbstractVector, q_BC::AbstractVector) = toVector(q_multiplyCore(q_AB, q_BC))
 @inline q_multiply(q_AB::SQuat, q_BC::SQuat) = SVector(q_multiplyCore(q_AB, q_BC))
+@inline q_multiply(q_AB::AbstractVector, q_BC::AbstractVector) = toVector(q_multiplyCore(q_AB, q_BC))
 @inline q_multiply!(q_AC::AbstractVector, q_AB, q_BC) = q_AC .= q_multiplyCore(q_AB, q_BC)
 @inline q_multiply!(q1::AbstractVector, q2) = q1 .= q_multiplyCore(q1, q2)      # q1 is modified in-place
 
@@ -100,9 +112,9 @@ Translate the input unitary quaternion into a transformation matrix.
 R_{AB}(q_{AB}) = I + 2qₛ[qᵥ×] + 2[qᵥ×]²
 ```
 """
+@inline q_toDcm(q_AB) = q_toDcmCore(q_AB)
 @inline q_toDcm(q_AB::AbstractVector) = toMatrix(q_toDcmCore(q_AB))
 @inline q_toDcm(q_AB::SQuat) = SMatrix{3, 3}(q_toDcmCore(q_AB))
-@inline q_toDcm(q_AB) = q_toDcmCore(q_AB)
 @inline q_toDcm!(R_AB::Matrix, q_AB) = toMatrix!(R_AB, q_toDcmCore(q_AB))
 
 # QUATERNION FROM DCM -------------------------------------------------------------------- #
@@ -146,14 +158,6 @@ Translate the input rotation matrix into a unitary quaternion.
 @inline q_fromDcm(R_AB::SMat3) = SVector(q_fromDcmCore(R_AB))
 @inline q_fromDcm(R_AB) = q_fromDcmCore(R_AB)
 @inline q_fromDcm!(q_AB::AbstractVector, R_AB) = q_AB .= q_fromDcmCore(R_AB)
-
-"""
-    q_random()
-
-Generate a random unitary quaternion.
-"""
-@inline q_random() = normalize(randn4())
-@inline q_random(rng) = normalize(randn4(rng))
 
 # VECTOR TRANSFORMATION ------------------------------------------------------------------ #
 # v_A from q_AB, v_B

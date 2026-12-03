@@ -49,7 +49,7 @@ function TEST_qFromDcm()
     qTrue = q_random()
     Rtrue = q_toDcm(qTrue)
     q = q_fromDcm(Rtrue)
-    return norm(q .- sign(q[1]*qTrue[1])*qTrue)
+    return norm(q .- sign(q[1]*qTrue[1]).*qTrue)
 end
 
 function TEST_qTransformVector()
