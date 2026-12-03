@@ -2,6 +2,7 @@
 # European Space Agency, 2023
 module Quats
 using LinearAlgebra
+using StaticArrays
 
 # Useful constants
 const ex = (1.0, 0.0, 0.0)
@@ -13,7 +14,12 @@ const I3 = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
 const Vec3{T} = NTuple{3, T}        # 3x1 Vector
 const Quat{T} = NTuple{4, T}        # 4x1 Quaternion
 const Mat3{T} = NTuple{9, T}        # 3x3 Matrix
-export Vec3, Quat, Mat3
+
+const SVec3{T} = SVector{3,T}       # 3x1 Static Vector
+const SQuat{T} = SVector{4,T}       # 4x1 Static Quaternion
+const SMat3{T} = SMatrix{3,3,T,9}   # 3x3 Static Matrix
+
+export Vec3, Quat, Mat3, SVec3, SQuat, SMat3
 
 # CAUTION 1:
 # This package is "contagious", i.e., when hybrid inputs are provided, the output is always

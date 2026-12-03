@@ -64,7 +64,7 @@ end
 @inline Base.zero(::Type{Quats.Vec3{T}}) where {T} = zero(T), zero(T), zero(T)
 @inline Base.iszero(a::Quats.Vec3) = all(iszero, a)
 
-# From/to Vector
+# From/to AbstractVector
 @inline toVector(v::Quats.Vec3) = [v[1], v[2], v[3]]
 @inline Base.copyto!(v::AbstractVector, a::Quats.Vec3) = v .= a
 
@@ -95,13 +95,13 @@ end
 @inline LinearAlgebra.cross(a::Quats.Vec3, b::Quats.Vec3) = cross3(a, b)
 @inline LinearAlgebra.cross(a::Quats.Vec3, b::AbstractVector) = cross3(a, b)
 @inline LinearAlgebra.cross(a::AbstractVector, b::Quats.Vec3) = cross3(a, b)
-@inline cross!(a, b, c) = a .= cross3(b, c)
-@inline addCross!(a, b, c) = a .+= cross3(b, c)
+@inline cross!(a::AbstractVector, b, c) = a .= cross3(b, c)
+@inline addCross!(a::AbstractVector, b, c) = a .+= cross3(b, c)
 
 @inline crossSq(a::AbstractVector, b::AbstractVector) = toVector(crossSq3(a, b))
 @inline crossSq(a, b) = crossSq3(a, b)
-@inline crossSq!(a, b, c) = a .= crossSq3(b, c)
-@inline addCrossSq!(a, b, c) = a .+= crossSq3(b, c)
+@inline crossSq!(a::AbstractVector, b, c) = a .= crossSq3(b, c)
+@inline addCrossSq!(a::AbstractVector, b, c) = a .+= crossSq3(b, c)
 
 # Transpose
 # This allocates, but it is sometimes needed
@@ -115,7 +115,7 @@ end
 # Dyadic product of two vectors, i.e., returning a 3x3 matrix given by a * b'
 @inline vmul3(a::AbstractVector, b::AbstractVector=a) = toMatrix(vmul3core(a, b))
 @inline vmul3(a, b=a) = vmul3core(a, b)
-@inline vmul3!(out, a, b=a) = out .= vmul3core(a, b)
+@inline vmul3!(out::Matrix, a, b=a) = out .= vmul3core(a, b)
 
 # DISPLAY FUNCTIONS ---------------------------------------------------------------------- #
 function Base.show(io::IO, ::MIME"text/plain", v::Vec3{T}) where T

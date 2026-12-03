@@ -17,6 +17,7 @@ Compute the cross product matrix of a vector ```v```.
 """
 @inline crossMat(v::AbstractArray) = toMatrix(crossMat3core(v))
 @inline crossMat(v::Vec3) = crossMat3core(v)
+@inline crossMat(v::SVec3) = SMatrix{3, 3}(crossMat3core(v))
 @inline crossMat!(R::AbstractMatrix, v) = toMatrix!(R, crossMat3core(v))
 
 """
@@ -26,6 +27,7 @@ Compute the squared cross product matrix of a vector ```v``` given its scalar co
 """
 @inline crossMatSq(v::AbstractArray) = toMatrix(crossMatSq3core(v))
 @inline crossMatSq(v::Vec3) = crossMatSq3core(v)
+@inline crossMatSq(v::SVec3) = SMatrix{3, 3}(crossMatSq3core(v))
 @inline crossMatSq!(R::AbstractMatrix, v) = toMatrix!(R, crossMatSq3core(v))
 
 
@@ -149,7 +151,21 @@ getij(M::Quats.Mat3, i, j) = M[i + 3(j-1)]
 
 # DISPLAY FUNCTIONS ---------------------------------------------------------------------- #
 function Base.show(io::IO, ::MIME"text/plain", M::Quats.Mat3{T}) where T
-    println(io, "Quats.Quats.Mat3{$T}:")
+    println(io, "Quats.Mat3{$T}:")
+    for i in 1:3
+        print(io, " ")
+        for j in 1:3
+            j > 1 && print(io, "  ")
+            x = M[i + 3(j-1)]
+            !signbit(x) && print(io, " ")
+            show(io, round(x, digits=6))
+        end
+        i < 3 && println(io)
+    end
+end
+
+function Base.show(io::IO, ::MIME"text/plain", M::Quats.SMat3{T}) where T
+    println(io, "Quats.SMat3{$T}:")
     for i in 1:3
         print(io, " ")
         for j in 1:3

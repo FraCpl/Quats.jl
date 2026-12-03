@@ -1,17 +1,15 @@
-@inline Quats.Quat(q::AbstractVector) = q[1], q[2], q[3], q[4]
+@inline Quat(q::AbstractVector) = q[1], q[2], q[3], q[4]
 @inline q_zero() = 1.0, 0.0, 0.0, 0.0
-@inline Base.:*(s::Number, a::Quats.Quat) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
-@inline Base.:*(a::Quats.Quat, s::Number) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
-@inline Base.:/(a::Quats.Quat, s::Number) = a[1]/s, a[2]/s, a[3]/s, a[4]/s              # Scalar division
-@inline Base.:*(a::Quats.Quat, b::Quats.Quat) = q_multiplyCore(a, b)                    # Quaternion multiplication
-@inline Base.:*(a::Quats.Quat, b::Quats.Vec3) = q_transformVector(a, b)                 # Vector transformation
-@inline LinearAlgebra.norm(q::Quats.Quat) = hypot(q[1], q[2], q[3], q[4])
-@inline LinearAlgebra.normalize(q::Quats.Quat) = q / norm(q)
-@inline LinearAlgebra.conj(q::Quats.Quat) = q[1], -q[2], -q[3], -q[4]
-@inline LinearAlgebra.adjoint(q::Quats.Quat) = q[1], -q[2], -q[3], -q[4]
+@inline Base.:*(s::Number, a::Quat) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
+@inline Base.:*(a::Quat, s::Number) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
+@inline Base.:/(a::Quat, s::Number) = a[1]/s, a[2]/s, a[3]/s, a[4]/s              # Scalar division
+@inline Base.:*(a::Quat, b::Quat) = q_multiplyCore(a, b)                    # Quaternion multiplication
+@inline Base.:*(a::Quat, b::Vec3) = q_transformVector(a, b)                 # AbstractVector transformation
+@inline LinearAlgebra.norm(q::Quat) = hypot(q[1], q[2], q[3], q[4])
+@inline LinearAlgebra.normalize(q::Quat) = q / norm(q)
 
-@inline toVector(q::Quats.Quat) = [q[1], q[2], q[3], q[4]]
-@inline Base.copyto!(v::AbstractVector, q::Quats.Quat) = v .= q
+@inline toVector(q::Quat) = [q[1], q[2], q[3], q[4]]
+@inline Base.copyto!(v::AbstractVector, q::Quat) = v .= q
 
 @inline randn4() = randn(), randn(), randn(), randn()
 @inline randn4(rng) = randn(rng), randn(rng), randn(rng), randn(rng)
@@ -38,16 +36,17 @@ Mutliply the two input quaternions as follows:
 q_{AC} = q_{AB} ⊗ q_{BC}
 ```
 """
-@inline q_multiply(q_AB::AbstractVector, q_BC::AbstractVector) = toVector(q_multiplyCore(q_AB, q_BC))
 @inline q_multiply(q_AB, q_BC) = q_multiplyCore(q_AB, q_BC)
-@inline q_multiply!(q_AC, q_AB, q_BC) = q_AC .= q_multiplyCore(q_AB, q_BC)
-@inline q_multiply!(q1, q2) = q1 .= q_multiplyCore(q1, q2)      # q1 is modified in-place
+@inline q_multiply(q_AB::AbstractVector, q_BC::AbstractVector) = toVector(q_multiplyCore(q_AB, q_BC))
+@inline q_multiply(q_AB::SQuat, q_BC::SQuat) = SVector(q_multiplyCore(q_AB, q_BC))
+@inline q_multiply!(q_AC::AbstractVector, q_AB, q_BC) = q_AC .= q_multiplyCore(q_AB, q_BC)
+@inline q_multiply!(q1::AbstractVector, q2) = q1 .= q_multiplyCore(q1, q2)      # q1 is modified in-place
 
 # Auiliary multiplication functions: these are included to allow high-speed in-place
 # multiplication operations without the need of allocating/computing a quaternion transpose
-@inline q_multiplyT1!(q_AC, q_BA, q_BC) = q_AC .= q_multiplyCore(q_transposeCore(q_BA), q_BC)
-@inline q_multiplyT2!(q_AC, q_AB, q_CB) = q_AC .= q_multiplyCore(q_AB, q_transposeCore(q_CB))
-@inline q_multiplyT12!(q_AC, q_BA, q_CB) = q_AC .= q_transposeCore(q_multiplyCore(q_CB, q_BA))
+@inline q_multiplyT1!(q_AC::AbstractVector, q_BA, q_BC) = q_AC .= q_multiplyCore(q_transposeCore(q_BA), q_BC)
+@inline q_multiplyT2!(q_AC::AbstractVector, q_AB, q_CB) = q_AC .= q_multiplyCore(q_AB, q_transposeCore(q_CB))
+@inline q_multiplyT12!(q_AC::AbstractVector, q_BA, q_CB) = q_AC .= q_transposeCore(q_multiplyCore(q_CB, q_BA))
 
 """
     q = q_multiplyn(q1, q2, q3, ...)
@@ -56,7 +55,7 @@ q_{AC} = q_{AB} ⊗ q_{BC}
     q = q₁ ⊗ q₂ ⊗ q₃ ⊗ ...
 ```
 """
-@inline function q_multiplyn(q...)
+@inline function q_multiplynCore(q...)
     s, x, y, z = q[1]
     qOut = (s, x, y, z)
     for i in 2:lastindex(q)
@@ -65,7 +64,9 @@ q_{AC} = q_{AB} ⊗ q_{BC}
     return qOut
 end
 
-q_multiplyn!(qOut, q...) = qOut .= q_multiplyn(q...)
+@inline q_multiplyn(q...) = q_multiplynCore(q...)
+@inline q_multiplyn(q::SQuat...) = SVector(q_multiplynCore(q...))
+@inline q_multiplyn!(qOut::AbstractVector, q...) = qOut .= q_multiplynCore(q...)
 
 # QUATERNION TO DCM ---------------------------------------------------------------------- #
 # R_AB from q_AB
@@ -99,8 +100,9 @@ R_{AB}(q_{AB}) = I + 2qₛ[qᵥ×] + 2[qᵥ×]²
 ```
 """
 @inline q_toDcm(q_AB::AbstractVector) = toMatrix(q_toDcmCore(q_AB))
+@inline q_toDcm(q_AB::SQuat) = SMatrix{3, 3}(q_toDcmCore(q_AB))
 @inline q_toDcm(q_AB) = q_toDcmCore(q_AB)
-@inline q_toDcm!(R_AB, q_AB) = toMatrix!(R_AB, q_toDcmCore(q_AB))
+@inline q_toDcm!(R_AB::Matrix, q_AB) = toMatrix!(R_AB, q_toDcmCore(q_AB))
 
 # QUATERNION FROM DCM -------------------------------------------------------------------- #
 # R_AB to q_AB
@@ -139,9 +141,10 @@ end
 
 Translate the input rotation matrix into a unitary quaternion.
 """
-@inline q_fromDcm(R_AB::AbstractMatrix) = toVector(q_fromDcmCore(R_AB))
+@inline q_fromDcm(R_AB::Matrix) = toVector(q_fromDcmCore(R_AB))
+@inline q_fromDcm(R_AB::SMat3) = SVector(q_fromDcmCore(R_AB))
 @inline q_fromDcm(R_AB) = q_fromDcmCore(R_AB)
-@inline q_fromDcm!(q_AB, R_AB) = q_AB .= q_fromDcmCore(R_AB)
+@inline q_fromDcm!(q_AB::AbstractVector, R_AB) = q_AB .= q_fromDcmCore(R_AB)
 
 """
     q_random()
@@ -176,17 +179,18 @@ end
 Project the vector v from frame B into frame A.
 """
 @inline q_transformVector(q_AB::AbstractVector, v_B::AbstractVector) = toVector(q_transformVectorCore(q_AB, v_B))
+@inline q_transformVector(q_AB::SQuat, v_B::SVec3) = SVector(q_transformVectorCore(q_AB, v_B))
 @inline q_transformVector(q_AB, v_B) = q_transformVectorCore(q_AB, v_B)
-@inline q_transformVector!(v_A, q_AB, v_B) = v_A .= q_transformVectorCore(q_AB, v_B)
+@inline q_transformVector!(v_A::AbstractVector, q_AB, v_B) = v_A .= q_transformVectorCore(q_AB, v_B)
 
 """
     q_transformVectorT!(v_A, q_BA, v_B)
 
 Project the vector v from frame B into frame A, using q_BA.
 """
-@inline q_transformVectorT(q_BA::AbstractVector, v_B::AbstractVector) = toVector(q_transformVectorCore(q_transposeCore(q_BA), v_B))
+@inline q_transformVectorT(q_BA, v_B::AbstractVector) = toVector(q_transformVectorCore(q_transposeCore(q_BA), v_B))
 @inline q_transformVectorT(q_BA, v_B) = q_transformVectorCore(q_transposeCore(q_BA), v_B)
-@inline q_transformVectorT!(v_A, q_BA, v_B) = v_A .= q_transformVectorCore(q_transposeCore(q_BA), v_B)
+@inline q_transformVectorT!(v_A::AbstractVector, q_BA, v_B) = v_A .= q_transformVectorCore(q_transposeCore(q_BA), v_B)
 
 # QUATERNION TRANSPOSE ------------------------------------------------------------------- #
 @inline q_transposeCore(q) = q[1], -q[2], -q[3], -q[4]
@@ -197,8 +201,9 @@ Project the vector v from frame B into frame A, using q_BA.
 Transpose the input quaternion.
 """
 @inline q_transpose(q::AbstractVector) = toVector(q_transposeCore(q))
+@inline q_transpose(q::SQuat) = SVector(q_transposeCore(q))
 @inline q_transpose(q) = q_transposeCore(q)
-@inline q_transpose!(qt, q) = qt .= q_transposeCore(q)
+@inline q_transpose!(qt::AbstractVector, q) = qt .= q_transposeCore(q)
 
 # QUATERNION DERIVATIVE ------------------------------------------------------------------ #
 # dq_AB from q_AB, ωAB_B
@@ -225,9 +230,10 @@ q̇_{AB} = \\frac{1}{2} q_{AB} ⊗ [0; ω^B_{AB}]
 where ```ωAB_B``` represents the angular velocity of frame ``B`` with respect to
 frame ``A``, projected into frame ``B``.
 """
-@inline q_derivative(q_AB::AbstractVector, ωAB_B::AbstractVector) = toVector(q_derivativeCore(q_AB, ωAB_B))
+@inline q_derivative(q_AB::AbstractVector, ωAB_B) = toVector(q_derivativeCore(q_AB, ωAB_B))
+@inline q_derivative(q_AB::SQuat, ωAB_B::SVec3) = SVector(q_derivativeCore(q_AB, ωAB_B))
 @inline q_derivative(q_AB, ωAB_B) = q_derivativeCore(q_AB, ωAB_B)
-@inline q_derivative!(dq_AB, q_AB, ωAB_B) = dq_AB .= q_derivativeCore(q_AB, ωAB_B)
+@inline q_derivative!(dq_AB::AbstractVector, q_AB, ωAB_B) = dq_AB .= q_derivativeCore(q_AB, ωAB_B)
 
 # SIMPLE ROTATIONS ----------------------------------------------------------------------- #
 @inline function q_rotx(θ::T) where {T}
@@ -235,21 +241,21 @@ frame ``A``, projected into frame ``B``.
     o = zero(T)
     return cθ, sθ, o, o
 end
-@inline q_rotx!(q, θ) = q .= q_rotx(θ)
+@inline q_rotx!(q::AbstractVector, θ) = q .= q_rotx(θ)
 
 @inline function q_roty(θ::T) where {T}
     sθ, cθ = sincos(θ / 2)
     o = zero(T)
     return cθ, o, sθ, o
 end
-@inline q_roty!(q, θ) = q .= q_roty(θ)
+@inline q_roty!(q::AbstractVector, θ) = q .= q_roty(θ)
 
 @inline function q_rotz(θ::T) where {T}
     sθ, cθ = sincos(θ / 2)
     o = zero(T)
     return cθ, o, o, sθ
 end
-@inline q_rotz!(q, θ) = q .= q_rotz(θ)
+@inline q_rotz!(q::AbstractVector, θ) = q .= q_rotz(θ)
 
 """
     q_AB = q_fromAxisAngle(u, θ_AB)
@@ -265,7 +271,7 @@ function q_fromAxisAngle(u::Vec3, θ)
     return cθ, x*sθ, y*sθ, z*sθ
 end
 
-function q_fromAxisAngle!(q, u, θ)
+function q_fromAxisAngle!(q::AbstractVector, u, θ)
     uNormSq = 0.0
     @inbounds for i in 1:3
         uNormSq += u[i] * u[i]
@@ -305,7 +311,7 @@ Compute the attitude quaternion given as input the axes of a reference frame.
 """
 @inline q_fromAxes(xB_A::AbstractVector, yB_A::AbstractVector, zB_A::AbstractVector) = toVector(q_fromAxesCore(xB_A, yB_A, zB_A))
 @inline q_fromAxes(xB_A, yB_A, zB_A) = q_fromAxesCore(xB_A, yB_A, zB_A)
-@inline q_fromAxes!(q_AB, xB_A, yB_A, zB_A) = q_AB .= q_fromAxesCore(xB_A, yB_A, zB_A)
+@inline q_fromAxes!(q_AB::AbstractVector, xB_A, yB_A, zB_A) = q_AB .= q_fromAxesCore(xB_A, yB_A, zB_A)
 
 @inline function q_toAxes(q_AB)
     r11, r21, r31, r12, r22, r32, r13, r23, r33 = q_toDcmCore(q_AB)
@@ -339,7 +345,7 @@ end
 @inline q_toRv(q)= q_toRvCore(q)
 
 @inline q_fromRv(ϕ) = q_fromAxisAngle(ϕ, norm(ϕ))
-@inline q_fromRv!(q, ϕ) = q_fromAxisAngle!(q, ϕ, norm(ϕ))
+@inline q_fromRv!(q::AbstractVector, ϕ) = q_fromAxisAngle!(q, ϕ, norm(ϕ))
 
 """
 This uses rotation vector to compute the average angular rate between two
@@ -544,7 +550,7 @@ end
 function q_fromZaxis(zB_A)
     zB_A = normalize(zB_A)
     _, i = findmin(abs, zB_A)
-    v = i == 1 ? Quats.ex : i == 2 ? Quats.ey : Quats.ez
+    v = i == 1 ? ex : i == 2 ? ey : ez
     xB_A = normalize(cross(zB_A, v))
     yB_A = cross(zB_A, xB_A)
     return q_fromAxes(xB_A, yB_A, zB_A)     # q_AB
@@ -610,6 +616,17 @@ end
 # DISPLAY FUNCTIONS ---------------------------------------------------------------------- #
 function Base.show(io::IO, ::MIME"text/plain", q::Quat{T}) where T
     println(io, "Quats.Quat{$T}:")
+    for i in 1:4
+        print(io, " ")
+        x = q[i]
+        !signbit(x) && print(io, " ")
+        show(io, round(x, digits=16))
+        i < 4 && println(io)
+    end
+end
+
+function Base.show(io::IO, ::MIME"text/plain", q::SQuat{T}) where T
+    println(io, "Quats.SQuat{$T}:")
     for i in 1:4
         print(io, " ")
         x = q[i]
