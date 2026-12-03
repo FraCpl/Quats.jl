@@ -1,4 +1,5 @@
-@inline Quat(q::AbstractVector) = q[1], q[2], q[3], q[4]
+@inline Quats.Quat(q) = q[1], q[2], q[3], q[4]
+@inline Quats.SQuat(q) = SVector(q[1], q[2], q[3], q[4])
 @inline q_zero() = 1.0, 0.0, 0.0, 0.0
 @inline Base.:*(s::Number, a::Quat) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication
 @inline Base.:*(a::Quat, s::Number) = s*a[1], s*a[2], s*a[3], s*a[4]              # Scalar multiplication

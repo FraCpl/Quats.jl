@@ -58,7 +58,8 @@ end
 
 # API ==================================================================================== #
 # Constructor
-@inline Quats.Vec3(v::AbstractVector) = v[1], v[2], v[3]
+@inline Quats.Vec3(v) = v[1], v[2], v[3]
+@inline Quats.SVec3(v) = SVector(v[1], v[2], v[3])
 
 # Zeros
 @inline Base.zero(::Type{Quats.Vec3{T}}) where {T} = zero(T), zero(T), zero(T)
