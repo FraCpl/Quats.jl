@@ -14,6 +14,16 @@
 @inline randn3(::Type{Quats.SVec3}, rng) = SVector(randn3(rng))
 @inline randn3(::Type{Vector}, rng) = collect(randn3(rng))
 
+@inline rand3() = rand(), rand(), rand()
+@inline rand3(::Type{Quats.Vec3}) = rand3()
+@inline rand3(::Type{Quats.SVec3}) = SVector(rand3())
+@inline rand3(::Type{Vector}) = collect(rand3())
+
+@inline rand3(rng) = rand(rng), rand(rng), rand(rng)
+@inline rand3(::Type{Quats.Vec3}, rng) = rand3(rng)
+@inline rand3(::Type{Quats.SVec3}, rng) = SVector(rand3(rng))
+@inline rand3(::Type{Vector}, rng) = collect(rand3(rng))
+
 # Basic math on vectors
 @inline sum3(a, b) = a[1]+b[1], a[2]+b[2], a[3]+b[3]
 @inline subt3(a, b) = a[1]-b[1], a[2]-b[2], a[3]-b[3]

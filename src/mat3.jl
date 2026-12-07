@@ -91,8 +91,8 @@ function mmul3x3(A, B)
 end
 
 # Constructor from AbstractMatrix
-@inline Quats.Mat3(M) = M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8], M[9]
-@inline Quats.SMat3(M) = SMatrix{3, 3}(M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8], M[9])
+@inline Quats.Mat3(M::AbstractMatrix) = M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8], M[9]
+@inline Quats.SMat3(M::AbstractMatrix) = SMatrix{3, 3}(M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8], M[9])
 
 # Scalar multiplication
 @inline Base.:*(s::Number, M::Quats.Mat3) = s*M[1], s*M[2], s*M[3], s*M[4], s*M[5], s*M[6], s*M[7], s*M[8], s*M[9]
